@@ -1036,7 +1036,11 @@
   /* ------------------------------------------------- settings ------ */
   function wireSettings() {
     const modal = $('#settingsModal');
-    $('#btnSettings').onclick = () => modal.classList.remove('hidden');
+    $('#btnSettings').onclick = () => {
+      const h = document.querySelector('.ios-hint');
+      if (h) h.remove();
+      modal.classList.remove('hidden');
+    };
     $('#btnCloseSettings').onclick = () => modal.classList.add('hidden');
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
 

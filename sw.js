@@ -1,5 +1,5 @@
 // Ploger Method — Offline-Cache
-const CACHE = 'ploger-9d673738';
+const CACHE = 'ploger-f6d07df3';
 const ASSETS = ['./', 'index.html', 'styles.css', 'content.js', 'content-extra.js', 'content-intro.js',
                 'content-quiz.js', 'audio.js', 'app.js', 'trainer.js', 'manifest.webmanifest',
                 'icon-192.png', 'icon-512.png', 'logo.png', 'apple-touch-icon.png'];
