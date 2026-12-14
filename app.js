@@ -987,6 +987,11 @@
     if (bar) bar.classList.toggle('menu-open', menuOpen);
     if (scrim) scrim.classList.toggle('on', menuOpen);
     if (btn) btn.setAttribute('aria-expanded', menuOpen ? 'true' : 'false');
+    // Installations-Hinweis nicht über dem offenen Menü liegen lassen
+    if (menuOpen) {
+      const hint = document.querySelector('.ios-hint');
+      if (hint) hint.remove();
+    }
   }
 
   function initMobileMenu() {
