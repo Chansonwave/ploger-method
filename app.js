@@ -580,16 +580,14 @@
   function renderRandomSeq(ch) {
     if (!ch.drill) return null;
     const type = ch.drill.type;
-    const COUNT = 5;
     const box = document.createElement('div');
     box.className = 'card random-card';
     box.innerHTML = `
       <div class="drill-head">
         <div class="drill-q">🎲 ${t('randomTitle')}</div>
-        <span class="muted" id="rndCount">0/${COUNT}</span>
+        <span class="muted" id="rndCount">0 ${t('randomCount')}</span>
       </div>
       <p class="muted" style="margin:0 0 12px;font-size:13.5px">${t('randomHint')}</p>
-      <div class="progress drill-bar"><i id="rndBar"></i></div>
       <div class="transport">
         <button class="primary" id="rndPlay">🎲 ${t('randomBtn')}</button>
         <span class="muted" id="rndStatus"></span>
@@ -599,50 +597,40 @@
     const btn = box.querySelector('#rndPlay');
     const status = box.querySelector('#rndStatus');
     const counter = box.querySelector('#rndCount');
-    const bar = box.querySelector('#rndBar');
     const log = box.querySelector('#rndLog');
     let timer = null;
-    let playing = false;
+    let done = 0;
+    let busy = false;
 
     function stop() {
-      playing = false;
+      busy = false;
       if (timer) { clearTimeout(timer); timer = null; }
+      btn.disabled = false;
       btn.textContent = '🎲 ' + t('randomBtn');
     }
 
+    // Ein Tipp = EIN zufälliges Beispiel, danach direkt die Auflösung
     btn.onclick = () => {
-      if (playing) { stop(); status.textContent = ''; return; }
-      playing = true;
+      if (busy) return;
+      busy = true;
+      btn.disabled = true;
+      status.textContent = t('rndListening');
       log.innerHTML = '';
-      counter.textContent = `0/${COUNT}`;
-      bar.style.width = '0%';
-      btn.textContent = '■ ' + t('stopSeq');
 
-      const seq = [];
-      for (let i = 0; i < COUNT; i++) seq.push(makeItem(type));
+      const item = makeItem(type);
+      playDrillItem(type, item);
+
       const beat = 60 / AudioEngine.settings.tempo;
-      let i = 0;
-
-      const step = () => {
-        if (!playing) return;
-        if (i >= seq.length) {
-          playing = false;
-          btn.textContent = '🎲 ' + t('randomBtn');
-          status.textContent = t('randomDone');
-          bar.style.width = '100%';
-          log.innerHTML = seq
-            .map((it, k) => `<span class="rnd-tag"><b>${k + 1}</b> ${randomLabel(it, type)}</span>`)
-            .join('');
-          return;
-        }
-        playDrillItem(type, seq[i]);
-        i += 1;
-        counter.textContent = `${i}/${COUNT}`;
-        bar.style.width = `${(i / COUNT) * 100}%`;
-        status.textContent = `${i} / ${COUNT}`;
-        timer = setTimeout(step, beat * 1000);
-      };
-      step();
+      const wait = Math.max(900, beat * 1000 * 0.9 + 550);
+      timer = setTimeout(() => {
+        done += 1;
+        counter.textContent = `${done} ${t('randomCount')}`;
+        log.innerHTML = `<span class="rnd-tag"><b>${done}</b> ${randomLabel(item, type)}</span>`;
+        status.textContent = t('randomDone');
+        busy = false;
+        btn.disabled = false;
+        btn.textContent = '🎲 ' + t('randomBtn');
+      }, wait);
     };
 
     box.__stop = stop;
