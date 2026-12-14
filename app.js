@@ -1075,7 +1075,8 @@
 
     $('#btnReset').onclick = () => {
       store.progress = {};
-      localStorage.removeItem('pm.progress');
+      store.save();                                   // schreibt pm.progress = {}
+      if (window.PMState) window.PMState.snapshot();   // Zurücksetzen sofort sichern
       renderNav(null);
       route(CHAPTERS[0].id);
     };
@@ -1168,6 +1169,18 @@
     initMobileMenu();
     route(CHAPTERS[0].id);
     initInstallHint();
+
+    // Wurde der Lernstand aus einer Sicherung zurückgeholt?
+    if (window.PMState && window.PMState.autoRestored) {
+      const at = new Date(window.PMState.autoRestored.at || Date.now());
+      const el = document.createElement('div');
+      el.className = 'restore-toast';
+      el.textContent = store.lang === 'de'
+        ? `Lernstand wiederhergestellt (Sicherung vom ${at.toLocaleDateString('de-DE')})`
+        : `Progress restored (backup from ${at.toLocaleDateString('en-GB')})`;
+      document.body.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 8000);
+    }
 
     // Handy/Desktop-Wechsel: Navigation neu aufbauen (und Installations-Hinweis nachziehen)
     let lastMobile = isMobile();

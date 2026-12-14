@@ -684,3 +684,27 @@ button.primary:hover { background: linear-gradient(180deg, #f1e2c0, #d9be93); }
   0%, 100% { background: transparent; }
   15%, 55% { background: rgba(219, 196, 155, .38); }
 }
+
+/* ---------------- Lernstand sichern ---------------- */
+.state-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.state-actions button { flex: 1 1 auto; }
+.code-box { margin-top: 10px; }
+.code-box textarea {
+  width: 100%; min-height: 84px; resize: vertical;
+  font: 12px/1.4 ui-monospace, Menlo, monospace;
+  color: var(--fg); background: #0d1a21;
+  border: 1px solid #38505e; border-radius: 10px; padding: 9px 10px;
+  word-break: break-all;
+}
+.code-box .state-actions { margin-top: 8px; }
+
+.restore-toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 95; max-width: min(420px, calc(100vw - 24px));
+  background: #16262f; border: 1px solid var(--accent2);
+  color: var(--fg); border-radius: 12px; padding: 10px 14px;
+  font-size: 13px; box-shadow: 0 14px 32px rgba(0, 0, 0, .5);
+  animation: toastIn .2s ease-out;
+}
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
