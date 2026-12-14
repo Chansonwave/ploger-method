@@ -24,6 +24,15 @@
 
   // Für Zusatzmodule (trainer.js) bereitstellen
   window.PM = { t, tx, lang: () => store.lang, store };
+  // Sprung aus dem Begriffs-Popup in die Einführung
+  window.PM.goToTerm = function (id) {
+    if (window.hideGlossaryPopup) window.hideGlossaryPopup();
+    route(CHAPTERS[0].id);
+    setTimeout(() => {
+      const el = document.getElementById('g-' + id) || document.querySelector('.glossary');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 160);
+  };
 
   /* ------------------------------------------------- helpers -------- */
   function mdInline(text) {
@@ -202,6 +211,10 @@
     view.scrollTop = 0;
     $('#main').scrollTop = 0;
     view.appendChild(renderChapter(ch));
+    // Begriffe aus der Einführung als Popup verlinken
+    if (window.linkGlossaryTerms) {
+      try { window.linkGlossaryTerms(view); } catch (e) { /* nicht kritisch */ }
+    }
   }
 
   /* ------------------------------------------------- chapter view ---- */
@@ -403,6 +416,11 @@
     (items || []).forEach((it) => {
       const dt = document.createElement('dt');
       dt.innerHTML = mdInline(tx(it.term));
+      if (window.__gslug) {
+        const id = 'g-' + window.__gslug(it.term.de);
+        dt.id = id;
+        dt.dataset.gterm = id.slice(2);
+      }
       const dd = document.createElement('dd');
       dd.innerHTML = mdInline(tx(it.text));
       dl.appendChild(dt);
