@@ -1,5 +1,5 @@
 // Ploger Method — Offline-Cache
-const CACHE = 'ploger-2324bfbb';
+const CACHE = 'ploger-fa4e7c0b';
 const ASSETS = ['./', 'index.html', 'styles.css', 'content.js', 'content-extra.js', 'content-intro.js',
                 'content-quiz.js', 'audio.js', 'app.js', 'trainer.js', 'manifest.webmanifest',
                 'icon-192.png', 'icon-512.png', 'logo.png', 'apple-touch-icon.png'];
@@ -21,9 +21,10 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match('index.html')));
     return;
   }
-  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
+  // Netz zuerst: immer die aktuelle Version, Cache nur als Offline-Fallback
+  e.respondWith(fetch(e.request).then((res) => {
     const copy = res.clone();
     caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
     return res;
-  }).catch(() => caches.match('index.html'))));
+  }).catch(() => caches.match(e.request).then((hit) => hit || caches.match('index.html'))));
 });
