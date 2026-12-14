@@ -7,6 +7,12 @@ const SEMI_NAMES = {
   en: { 0: 'unison', 1: 'min 2nd', 2: 'maj 2nd', 3: 'min 3rd', 4: 'maj 3rd', 5: 'perf 4th', 6: 'tritone', 7: 'perf 5th', 8: 'min 6th', 9: 'maj 6th', 10: 'min 7th', 11: 'maj 7th' }
 };
 
+// Funktionsnamen der Skalenstufen — sprachabhängig, genutzt von App und Trainer
+const DEGREE_NAMES = {
+  de: ['Tonika', 'Supertonika', 'Mediante', 'Subdominante', 'Dominante', 'Submediante', 'Leitton'],
+  en: ['Tonic', 'Supertonic', 'Mediant', 'Subdominant', 'Dominant', 'Submediant', 'Leading tone']
+};
+
 // Di-Chord-Fakten (verifiziert an den Primärquellen)
 const DICHORD = {
   1:  { cat: 'dissonant', harm: false, pol: 'down' },

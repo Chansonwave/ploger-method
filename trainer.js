@@ -159,6 +159,14 @@
   const maxDegree = () => semisNow().length;
   const degreeLabel = (d) => (st.chromatic ? CHROM_LABEL[d - 1] : String(d));
   const degreeSol = (d) => SOLFEGE[(d - 1) % 7];
+  // Funktionsname der Stufe in der aktuellen Sprache (Tonika/Tonic …)
+  const degreeName = (d) => {
+    if (st.chromatic) return '';
+    const list = (typeof DEGREE_NAMES !== 'undefined' && DEGREE_NAMES[lang()]) ? DEGREE_NAMES[lang()] : [];
+    return list[d - 1] || '';
+  };
+  // Untertitel der Stufe: Funktionsname, bei Chromatik das Solfège
+  const degreeSub = (d) => degreeName(d) || degreeSol(d);
   const degreeMidi = (d) => TONIC + semisNow()[d - 1];
   const statKey = (d) => `${st.chromatic ? 'chrom' : st.scale}:${d}`;
 
@@ -186,9 +194,9 @@
     later(() => {
       round.playing = false;
       if (st.mode === 'learn') {
-        showStatus(`${L('wasDegree')} ${degreeLabel(round.cur)} (${degreeSol(round.cur)}) ${TENDENCY[round.cur] || ''}`, 'hint');
+        showStatus(`${L('wasDegree')} ${degreeLabel(round.cur)} (${degreeSub(round.cur)}) ${TENDENCY[round.cur] || ''}`, 'hint');
       } else if (st.mode === 'sing') {
-        showStatus(`${L('singDo')} ${degreeLabel(round.cur)} (${degreeSol(round.cur)}) ${TENDENCY[round.cur] || ''}`, 'ask');
+        showStatus(`${L('singDo')} ${degreeLabel(round.cur)} (${degreeSub(round.cur)}) ${TENDENCY[round.cur] || ''}`, 'ask');
       } else {
         showStatus(L('askQuestion'), 'ask');
       }
@@ -276,7 +284,7 @@
     if (!box) return;
     box.className = 'feedback ' + (ok ? 'ok' : 'bad');
     box.innerHTML = `<div class="fb-title">${ok ? '✓ ' + L('correct') : '✕ ' + L('wrong')}</div>
-      <div>${L('wasDegree')} <strong>${degreeLabel(round.cur)} (${degreeSol(round.cur)})</strong> ${TENDENCY[round.cur] || ''} — ${L('resolves')}</div>`;
+      <div>${L('wasDegree')} <strong>${degreeLabel(round.cur)} (${degreeSub(round.cur)})</strong> ${TENDENCY[round.cur] || ''} — ${L('resolves')}</div>`;
   }
 
   function answer(given) {
@@ -335,7 +343,7 @@
     if (st.mode !== 'sing') { card.innerHTML = ''; return; }
     card.innerHTML = `
       <div class="sing-card">
-        <div class="sing-target">${L('singDo')} <strong>${degreeLabel(round.cur)} (${degreeSol(round.cur)})</strong></div>
+        <div class="sing-target">${L('singDo')} <strong>${degreeLabel(round.cur)} (${degreeSub(round.cur)})</strong></div>
         <div class="sing-actions">
           <button class="ghost" id="fetCompare">${L('compareBtn')}</button>
           <button class="primary" id="fetHit">${L('hitBtn')}</button>
@@ -367,7 +375,7 @@
       const pct = s.pct === null ? 0 : s.pct;
       const cls = s.pct === null ? 'none' : pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'low';
       return `<div class="chart-row">
-          <span class="chart-label">${degreeLabel(d)}<small>${degreeSol(d)}</small></span>
+          <span class="chart-label">${degreeLabel(d)}<small>${degreeSub(d)}</small></span>
           <span class="chart-track"><i class="chart-bar ${cls}" style="width:${pct}%"></i></span>
           <span class="chart-val">${s.pct === null ? '—' : s.pct + ' %'}${s.n ? ` <small>${s.n}${L('timesX')}</small>` : ''}</span>
         </div>`;
@@ -381,7 +389,9 @@
       sum.innerHTML = `<span class="muted" style="font-size:12.5px">${anyData ? L('moreData') : L('chartEmpty')}</span>`;
       return;
     }
-    const fmt = (list) => (list.length ? list.map((x) => `${degreeLabel(x.d)} (${x.pct} %)`).join(' · ') : L('none'));
+    const fmt = (list) => (list.length
+      ? list.map((x) => `${degreeLabel(x.d)}${degreeName(x.d) ? ' ' + degreeName(x.d) : ''} (${x.pct} %)`).join(' · ')
+      : L('none'));
     const sorted = withData.slice().sort((a, b) => b.pct - a.pct);
     const strong = sorted.filter((x) => x.pct >= 70).slice(0, 3);
     const weak = sorted.slice().reverse().filter((x) => x.pct < 70).slice(0, 3);
@@ -511,7 +521,7 @@
     const chips = root.querySelector('#degChips');
     const max = maxDegree();
     for (let d = 1; d <= max; d++) {
-      chips.appendChild(chip(`${degreeLabel(d)} ${degreeSol(d)}`, st.degrees.includes(d), () => {
+      chips.appendChild(chip(`${degreeLabel(d)} ${degreeSub(d)}`, st.degrees.includes(d), () => {
         if (st.degrees.includes(d)) st.degrees = st.degrees.filter((x) => x !== d);
         else st.degrees = st.degrees.concat(d).sort((a, b) => a - b);
         saveState();
@@ -524,7 +534,7 @@
     for (let d = 1; d <= max; d++) {
       const b = document.createElement('button');
       b.className = 'fet-btn' + (st.degrees.includes(d) ? '' : ' off');
-      b.innerHTML = `<span class="fet-num">${degreeLabel(d)}</span><span class="fet-sol">${degreeSol(d)}</span>` +
+      b.innerHTML = `<span class="fet-num">${degreeLabel(d)}</span><span class="fet-nm">${degreeSub(d)}</span>` +
         (st.chromatic ? '' : `<span class="fet-tend">${TENDENCY[d] || ''}</span>`);
       b.disabled = true;
       b.onclick = () => answer(d);

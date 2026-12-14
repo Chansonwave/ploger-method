@@ -566,7 +566,11 @@
 
   function randomLabel(item, type) {
     const de = L() === 'de';
-    if (item.kind === 'degree') return `${de ? 'Stufe' : 'Degree'} ${item.answer}`;
+    if (item.kind === 'degree') {
+      const names = (typeof DEGREE_NAMES !== 'undefined' && DEGREE_NAMES[store.lang]) ? DEGREE_NAMES[store.lang] : [];
+      const nm = names[item.answer - 1] || '';
+      return `${de ? 'Stufe' : 'Degree'} ${item.answer}${nm ? ' · ' + nm : ''}`;
+    }
     if (item.kind === 'melodic') return `${item.semis} ${de ? 'Halbtöne' : 'semitones'} · ${item.answer}`;
     const s = item.semisUsed;
     if (s != null) return `${s} · ${SEMI_NAMES[store.lang][s]}`;
@@ -711,7 +715,7 @@
 
     root.innerHTML = `
       <div class="drill-head">
-        <div class="drill-q">${type === 'degree' ? (L() === 'de' ? 'Welche Stufenstufe?' : 'Which scale degree?') : questionFor(type)}</div>
+        <div class="drill-q">${type === 'degree' ? (L() === 'de' ? 'Welche Stufe?' : 'Which degree?') : questionFor(type)}</div>
         <div class="pips" id="pips"></div>
       </div>
       <div class="progress drill-bar"><i id="drillBar"></i></div>
@@ -818,7 +822,9 @@
         if (def) {
           b.innerHTML = `${def.icon ? (GLYPH[def.icon] || '') : ''}<span class="opt-t">${tx(def.label)}</span><span class="opt-h">${tx(def.hint) || ''}</span>`;
         } else {
-          b.innerHTML = `<span class="opt-t" style="font-size:20px">${o.id}</span>`;
+          const nm = (type === 'degree' && typeof DEGREE_NAMES !== 'undefined')
+            ? ((DEGREE_NAMES[store.lang] || [])[o.id - 1] || '') : '';
+          b.innerHTML = `<span class="opt-t" style="font-size:20px">${o.id}</span>` + (nm ? `<span class="opt-h">${nm}</span>` : '');
         }
         b.onclick = () => answer(item, String(o.id), b, optsBox);
         optsBox.appendChild(b);

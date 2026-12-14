@@ -219,7 +219,10 @@ button.small { padding: 5px 10px; font-size: 13px; }
 }
 .fet-btn.off { opacity: .38; }
 .fet-num { font-size: 21px; font-weight: 700; line-height: 1; }
-.fet-sol { font-size: 12px; color: var(--muted); }
+.fet-nm {
+  font-size: 10.5px; line-height: 1.12; color: var(--muted); text-align: center;
+  padding: 0 2px; max-width: 100%; overflow-wrap: anywhere; hyphens: auto;
+}
 .fet-tend { font-size: 12px; color: var(--accent); line-height: 1; }
 .fet-status { font-size: 14px; }
 .fet-status.ask { color: #fff; font-weight: 600; }
@@ -384,6 +387,7 @@ li { margin-bottom: 6px; }
   .fet-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .fet-btn { min-height: 62px; padding: 8px 2px; }
   .fet-num { font-size: 18px; }
+  .fet-nm { font-size: 9.5px; }
   .fet-row { flex-direction: column; align-items: flex-start; gap: 8px; }
   .fet-row > div { width: 100%; }
   .fet-row .seg { width: 100%; }
