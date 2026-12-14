@@ -763,3 +763,16 @@ body.tts-active #view { padding-bottom: 280px; }
   .tts-row > span { min-width: 50px; }
   .tts-hint { display: none; }
 }
+
+/* Cloud-Stimme: Einstellungen + Leisten-Anzeige */
+.cloud-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.cloud-row input[type="password"] {
+  flex: 1 1 auto; min-width: 0; font: inherit; color: var(--fg);
+  background: var(--card2); border: 1px solid #38505e; border-radius: 8px; padding: 8px 10px;
+}
+.cloud-row select { flex: 1 1 auto; min-width: 0; }
+.tts-engine {
+  font-size: 11px; color: var(--accent2); margin-left: auto; margin-right: 6px;
+  max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tts-rows .tts-row button { width: 100%; }

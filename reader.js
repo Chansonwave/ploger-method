@@ -127,6 +127,8 @@
   let paused = false;
   let currentUtt = null;
   let wakeLock = null;
+  let audioEl = null;
+  let cloudError = null;
   let rootEl = null;
   let chapter = null;
   let autoNext = true;
@@ -227,45 +229,114 @@
       : '—';
     bar.classList.toggle('paused', paused);
     bar.classList.toggle('playing', playing && !paused);
+
+    const eng = bar.querySelector('#ttsEngine');
+    const vBtn = bar.querySelector('#ttsVoiceBtn');
+    const cloud = !!(window.PMCloud && window.PMCloud.configured() && !cloudError);
+    if (eng) {
+      if (cloud) eng.textContent = '☁ ' + window.PMCloud.label();
+      else {
+        const v = pickVoice();
+        eng.textContent = v ? '⌂ ' + v.name : '';
+      }
+      eng.title = cloudError && window.PMCloud && window.PMCloud.configured()
+        ? 'Cloud-Fehler: ' + cloudError : '';
+    }
+    if (vBtn) vBtn.textContent = cloud ? 'Stimme wechseln' : 'Cloud-Stimme einrichten';
     const openBtn = document.getElementById('ttsOpen');
     if (openBtn) openBtn.classList.toggle('active', playing || paused);
   }
 
+  function cloudReady() {
+    return !!(window.PMCloud && window.PMCloud.configured() && !cloudError);
+  }
+
+  function systemSpeak(text, done) {
+    const voice = pickVoice();
+    const u = new SpeechSynthesisUtterance(text);
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : (lang() === 'de' ? 'de-DE' : 'en-US');
+    u.rate = Number(prefs.rate) || 1;
+    u.pitch = 1;
+    currentUtt = u;
+    u.onend = () => { if (playing) done(); };
+    u.onerror = (e) => {
+      if (e && (e.error === 'interrupted' || e.error === 'canceled')) return;
+      if (playing) done();
+    };
+    synth.speak(u);
+  }
+
+  function cloudSpeak(text, done) {
+    window.PMCloud.audioFor(text, prefs.rate).then((url) => {
+      if (!playing) return;
+      if (!audioEl) {
+        audioEl = new Audio();
+        audioEl.preload = 'auto';
+        audioEl.crossOrigin = 'anonymous';
+      }
+      audioEl.pause();
+      audioEl.src = url;
+      let started = false;
+      let watch = null;
+      const clearWatch = () => { if (watch) { clearTimeout(watch); watch = null; } };
+      audioEl.onplaying = () => { started = true; clearWatch(); };
+      audioEl.onended = () => { clearWatch(); if (playing) done(); };
+      audioEl.onerror = () => { clearWatch(); cloudError = 'audio'; systemSpeak(text, done); };
+      const p = audioEl.play();
+      if (p && p.catch) p.catch(() => { clearWatch(); systemSpeak(text, done); });
+      // Sicherheitsnetz: startet die Cloud-Datei nicht, Systemstimme nutzen
+      watch = setTimeout(() => {
+        if (!started && audioEl && audioEl.currentTime === 0 && audioEl.readyState < 2) {
+          audioEl.pause();
+          systemSpeak(text, done);
+        }
+      }, 2200);
+      const nx = items[idx + 1];
+      if (nx) window.PMCloud.prefetch(nx.text, prefs.rate);
+    }).catch((err) => {
+      cloudError = err && err.message ? err.message : 'cloud';
+      if (window.PMCloud && window.PMCloud._refreshUI) window.PMCloud._refreshUI();
+      updateUI();
+      systemSpeak(text, done);
+    });
+  }
+
   function speakCurrent() {
-    if (!synth) return;
     const item = items[idx];
     if (!item) return finishChapter();
-    const voice = pickVoice();
     const parts = chunk(item.text);
     let pi = 0;
 
-    const speakPart = () => {
+    const step = () => {
       if (!playing) return;
-      const u = new SpeechSynthesisUtterance(parts[pi]);
-      if (voice) { u.voice = voice; }
-      u.lang = voice ? voice.lang : (lang() === 'de' ? 'de-DE' : 'en-US');
-      u.rate = Number(prefs.rate) || 1;
-      u.pitch = 1;
-      currentUtt = u;
-      u.onend = () => {
+      const text = parts[pi];
+      const next = () => {
         if (!playing) return;
         pi += 1;
-        if (pi < parts.length) speakPart();
-        else { idx += 1; if (idx >= items.length) finishChapter(); else { highlight(idx); speakCurrent(); } }
-      };
-      u.onerror = (e) => {
-        if (e && (e.error === 'interrupted' || e.error === 'canceled')) return;
+        if (pi < parts.length) { step(); return; }
         idx += 1;
-        if (idx < items.length) { highlight(idx); speakCurrent(); }
+        if (idx >= items.length) { finishChapter(); return; }
+        highlight(idx);
+        speakCurrent();
       };
-      synth.speak(u);
+      if (cloudReady()) cloudSpeak(text, next);
+      else if (synth) systemSpeak(text, next);
+      else next();
     };
-    speakPart();
+    step();
   }
 
   function play() {
     if (!synth || !items.length) return;
-    if (paused) { paused = false; playing = true; updateUI(); speakCurrent(); return; }
+    if (paused) {
+      paused = false; playing = true; updateUI(); keepAwake(true);
+      if (audioEl && audioEl.src && audioEl.currentTime > 0) {
+        const p = audioEl.play();
+        if (p && p.catch) p.catch(() => speakCurrent());
+      } else speakCurrent();
+      return;
+    }
     if (playing) { pause(); return; }
     playing = true;
     paused = false;
@@ -273,19 +344,24 @@
     highlight(idx);
     updateUI();
     keepAwake(true);
+    updateMediaSession();
     speakCurrent();
   }
 
   function pause() {
-    if (!synth) return;
     playing = false;
     paused = true;
-    try { synth.cancel(); } catch (e) { /* egal */ }
+    if (audioEl && !audioEl.paused) {
+      audioEl.pause();            // echte Pause, Resume macht an gleicher Stelle weiter
+    } else if (synth) {
+      try { synth.cancel(); } catch (e) { /* egal */ }
+    }
     keepAwake(false);
     updateUI();
   }
 
   function stop() {
+    if (audioEl) { try { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); } catch (e) { /* egal */ } }
     if (synth) { try { synth.cancel(); } catch (e) { /* egal */ } }
     playing = false;
     paused = false;
@@ -298,6 +374,7 @@
   function jump(delta) {
     if (!items.length) return;
     const wasPlaying = playing;
+    if (audioEl) { try { audioEl.pause(); } catch (e) { /* egal */ } }
     try { synth.cancel(); } catch (e) { /* egal */ }
     idx = Math.min(items.length - 1, Math.max(0, idx + delta));
     highlight(idx);
@@ -326,6 +403,24 @@
     bar.querySelector('#ttsCount').textContent = T().done;
   }
 
+  function updateMediaSession() {
+    try {
+      if (!('mediaSession' in navigator)) return;
+      const title = chapter && chapter.title
+        ? (window.PM && window.PM.tx ? window.PM.tx(chapter.title) : chapter.id) : 'Ploger Method';
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: title,
+        artist: 'Ploger Method',
+        album: 'Hören in Echtzeit'
+      });
+      navigator.mediaSession.setActionHandler('pause', () => pause());
+      navigator.mediaSession.setActionHandler('play', () => play());
+      navigator.mediaSession.setActionHandler('stop', () => stop());
+      navigator.mediaSession.setActionHandler('nexttrack', () => jump(1));
+      navigator.mediaSession.setActionHandler('previoustrack', () => jump(-1));
+    } catch (e) { /* nicht überall vorhanden */ }
+  }
+
   /* -------------------------------------------------- Wake Lock ------- */
   async function keepAwake(on) {
     try {
@@ -348,6 +443,7 @@
     bar.innerHTML = `
       <div class="tts-top">
         <span class="tts-count" id="ttsCount">—</span>
+        <span class="tts-engine" id="ttsEngine"></span>
         <button class="tts-x" id="ttsClose" aria-label="Schließen">✕</button>
       </div>
       <div class="tts-controls">
@@ -365,6 +461,10 @@
           <span>${T().rate}</span>
           <input type="range" id="ttsRate" min="0.7" max="1.5" step="0.05" value="${prefs.rate}">
           <b id="ttsRateVal">${Number(prefs.rate).toFixed(2)}${T().speed}</b>
+        </label>
+        <label class="tts-row">
+          <span></span>
+          <button class="ghost small" id="ttsVoiceBtn" type="button"></button>
         </label>
         <label class="tts-row tts-check">
           <input type="checkbox" id="ttsAutoNext" ${autoNext ? 'checked' : ''}>
@@ -384,6 +484,14 @@
     bar.querySelector('#ttsPrev').onclick = () => jump(-1);
     bar.querySelector('#ttsNext').onclick = () => jump(1);
     bar.querySelector('#ttsAutoNext').onchange = (e) => { autoNext = e.target.checked; };
+    bar.querySelector('#ttsVoiceBtn').onclick = () => {
+      const s2 = document.getElementById('btnSettings');
+      if (s2) s2.click();
+      setTimeout(() => {
+        const f = document.getElementById('cloudField');
+        if (f) f.scrollIntoView({ block: 'center' });
+      }, 200);
+    };
 
     const sel = bar.querySelector('#ttsVoice');
     const list = voicesForLang();
@@ -482,7 +590,18 @@
     current: () => (items[idx] ? items[idx].text : ''),
     available: () => !!synth,
     voices: voicesForLang,
-    _items: () => items
+    refreshVoices: () => {
+      const sel = document.getElementById('ttsVoice');
+      if (sel) buildVoiceOptions(sel);
+      updateUI();
+    },
+    _items: () => items,
+    _debug: () => ({
+      playing, paused, idx, cloudError,
+      ready: cloudReady(),
+      hasCloud: !!(window.PMCloud && window.PMCloud.configured()),
+      audio: audioEl ? { src: !!audioEl.src, paused: audioEl.paused, t: audioEl.currentTime } : null
+    })
   };
 
   // Stimmen nachladen (Safari liefert sie asynchron)
