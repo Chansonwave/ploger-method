@@ -776,3 +776,9 @@ body.tts-active #view { padding-bottom: 280px; }
   max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .tts-rows .tts-row button { width: 100%; }
+
+/* Allgemeines Ausblenden (z. B. Code-Box) */
+.hidden { display: none !important; }
+
+/* Einstellungen dürfen länger werden: scrollbar bleiben */
+.modal-card { max-height: 86dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
