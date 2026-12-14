@@ -243,18 +243,23 @@
     p.style.left = '0px';
     p.style.top = '0px';
 
-    const r = termEl.getBoundingClientRect();
-    const pr = p.getBoundingClientRect();
+    place(termEl.getBoundingClientRect());
+    termEl.classList.add('gterm-on');
+  }
+
+  // Popup an ein Rechteck setzen (bleibt im Viewport)
+  function place(r) {
+    if (!pop) return;
+    const pr = pop.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     let left = r.left + r.width / 2 - pr.width / 2;
     left = Math.max(12, Math.min(left, vw - pr.width - 12));
     let top = r.bottom + 10;
     if (top + pr.height > vh - 12) top = Math.max(12, r.top - pr.height - 10);
-    p.style.left = `${Math.round(left)}px`;
-    p.style.top = `${Math.round(top)}px`;
-    p.style.visibility = '';
-    termEl.classList.add('gterm-on');
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(top)}px`;
+    pop.style.visibility = '';
   }
 
   function hide() {
@@ -336,11 +341,22 @@
       if (closestTerm(e.target)) e.preventDefault();
     });
 
-    // Beim Scrollen schließen, damit die Sprechblase nicht „wandert"
-    const closeOnScroll = () => { if (pop && pop.classList.contains('on')) hide(); };
-    window.addEventListener('scroll', closeOnScroll, true);
-    const main = document.getElementById('main');
-    if (main) main.addEventListener('scroll', closeOnScroll, { passive: true });
+    // Beim Scrollen mitwandern (nicht schließen) — nur ausblenden, wenn der Begriff rausläuft
+    let rafId = null;
+    const onScroll = () => {
+      if (!pop || !pop.classList.contains('on') || !current) return;
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        if (!current) return;
+        const r = current.getBoundingClientRect();
+        if (r.bottom < 4 || r.top > window.innerHeight - 4) { hide(); return; }
+        place(r);
+      });
+    };
+    window.addEventListener('scroll', onScroll, true);
+    const mainEl = document.getElementById('main');
+    if (mainEl) mainEl.addEventListener('scroll', onScroll, { passive: true });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
