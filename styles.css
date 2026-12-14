@@ -585,11 +585,11 @@ button.primary:hover { background: linear-gradient(180deg, #f1e2c0, #d9be93); }
   #sidebar.menu-open #navWrap {
     display: block;
     position: absolute; top: 100%; left: 0; right: 0;
-    max-height: 74vh; overflow-y: auto; overscroll-behavior: contain;
+    max-height: calc(100dvh - 76px - env(safe-area-inset-bottom));
+    overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch; touch-action: pan-y;
     padding: 6px 12px calc(16px + env(safe-area-inset-bottom));
-    background: rgba(15, 26, 33, .985);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    backdrop-filter: blur(18px) saturate(150%);
+    background: #0f1a21;
     border-bottom: 1px solid var(--line);
     border-radius: 0 0 18px 18px;
     box-shadow: 0 24px 48px rgba(0, 0, 0, .62);
@@ -597,20 +597,16 @@ button.primary:hover { background: linear-gradient(180deg, #f1e2c0, #d9be93); }
     animation: menuDrop .18s ease-out;
   }
   @keyframes menuDrop {
-    from { opacity: 0; transform: translateY(-8px); }
-    to { opacity: 1; transform: none; }
+    from { transform: translateY(-6px); }
+    to { transform: none; }
   }
 
   #sidebar.menu-open #navWrap .nav-title { display: block; padding: 10px 6px 6px; }
   #sidebar.menu-open #navWrap .global-progress { display: block; padding: 0 6px 12px; }
   #sidebar.menu-open #navWrap .nav-item:hover { background: rgba(255, 255, 255, .05); }
 
-  .scrim {
-    display: block; position: fixed; inset: 0; z-index: 19;
-    background: rgba(3, 7, 9, .58);
-    opacity: 0; pointer-events: none; transition: opacity .18s ease;
-  }
-  .scrim.on { opacity: 1; pointer-events: auto; }
+  /* Kein Abdunkeln der Seite — das Menü ist ein Dropdown, kein Modal */
+  .scrim, .scrim.on { display: none; }
 }
 
 /* Trainer-Überschrift im Klapp-Menü ausblenden (Eintrag steckt in der Kapitel-Liste) */

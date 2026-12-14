@@ -999,14 +999,25 @@
     if (btn) {
       btn.onclick = (e) => { e.stopPropagation(); openMobileMenu(!menuOpen); };
     }
-    const scrim = $('#scrim');
-    if (scrim) scrim.onclick = () => openMobileMenu(false);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && menuOpen) { e.stopPropagation(); openMobileMenu(false); }
     }, true);
-    // Klick irgendwo in den Inhalt schließt das Menü
-    const main = $('#main');
-    if (main) main.addEventListener('pointerdown', () => openMobileMenu(false));
+
+    // Tippen (nicht Wischen!) außerhalb schließt; Scrollen bleibt erlaubt
+    let start = null;
+    document.addEventListener('pointerdown', (e) => {
+      if (!menuOpen) return;
+      start = { x: e.clientX, y: e.clientY, t: Date.now() };
+    }, true);
+    document.addEventListener('pointerup', (e) => {
+      if (!menuOpen || !start) return;
+      const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+      const dt = Date.now() - start.t;
+      const inBar = e.target && e.target.closest && e.target.closest('#sidebar');
+      start = null;
+      if (!inBar && dist < 12 && dt < 600) openMobileMenu(false);
+    }, true);
+    document.addEventListener('pointercancel', () => { start = null; }, true);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
