@@ -177,6 +177,7 @@
   let currentChapterId = null;
 
   function route(id) {
+    openMobileMenu(false);
     activeDrills.forEach((d) => { if (d && d.__stop) d.__stop(); });
     activeDrills.length = 0;
     if (typeof demoState !== 'undefined' && demoState.playing) stopDemo(null, null);
@@ -976,10 +977,38 @@
     });
   }
 
+  /* ------------------------------------------------- Handy-Menü ------- */
+  let menuOpen = false;
+  function openMobileMenu(open) {
+    const bar = $('#sidebar');
+    const scrim = $('#scrim');
+    const btn = $('#btnMenu');
+    menuOpen = !!open && isMobile();
+    if (bar) bar.classList.toggle('menu-open', menuOpen);
+    if (scrim) scrim.classList.toggle('on', menuOpen);
+    if (btn) btn.setAttribute('aria-expanded', menuOpen ? 'true' : 'false');
+  }
+
+  function initMobileMenu() {
+    const btn = $('#btnMenu');
+    if (btn) {
+      btn.onclick = (e) => { e.stopPropagation(); openMobileMenu(!menuOpen); };
+    }
+    const scrim = $('#scrim');
+    if (scrim) scrim.onclick = () => openMobileMenu(false);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menuOpen) { e.stopPropagation(); openMobileMenu(false); }
+    }, true);
+    // Klick irgendwo in den Inhalt schließt das Menü
+    const main = $('#main');
+    if (main) main.addEventListener('pointerdown', () => openMobileMenu(false));
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     mergeExtras();
     renderChrome();
     wireSettings();
+    initMobileMenu();
     route(CHAPTERS[0].id);
     initInstallHint();
 
@@ -993,6 +1022,7 @@
         renderNav(currentChapterId);
         if (m) setTimeout(initInstallHint, 200);
       }
+      if (!m) openMobileMenu(false);
     });
   });
   window.addEventListener('keydown', (e) => {
