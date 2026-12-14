@@ -33,7 +33,13 @@
       const el = document.getElementById('g-' + id) || document.querySelector('.glossary');
       if (!el) return;
       const top = el.getBoundingClientRect().top + (mainEl ? mainEl.scrollTop : 0) - 140;
-      if (mainEl) mainEl.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      // sofort springen (smooth wird von Safari/Headless teils ignoriert)
+      if (mainEl) {
+        mainEl.scrollTop = Math.max(0, top);
+        if (Math.abs(mainEl.scrollTop - Math.max(0, top)) > 4) {
+          el.scrollIntoView({ block: 'start' });
+        }
+      }
       el.classList.add('gterm-flash');
       setTimeout(() => el.classList.remove('gterm-flash'), 1800);
     }, 220);
