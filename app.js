@@ -505,6 +505,13 @@
       mount.appendChild(d);
     }
 
+    // Zufalls-Übung direkt im Kapitel (vor dem Quiz) — erst auf Tipp, nie automatisch
+    const rnd = renderRandomSeq(ch);
+    if (rnd) {
+      activeDrills.push(rnd);
+      wrap.appendChild(rnd);
+    }
+
     if (ch.questions && ch.questions.length) {
       const sec = document.createElement('div');
       const h = document.createElement('h2');
@@ -539,6 +546,102 @@
     `;
     box.querySelector('#demoPlay').onclick = () => AudioEngine.playOvertoneDemo(48, 5, { dur: 3.2 });
     box.querySelector('#demoGhost').onclick = () => AudioEngine.playOvertoneDemo(48, 5, { dur: 1.6 });
+    return box;
+  }
+
+  /* ------------------------------------------------- random practice - */
+  // Spielt fünf zufällige Beispiele des Kapitels — ohne Antwortdruck,
+  // die Auflösung erscheint erst nach der Sequenz.
+  function playDrillItem(type, item) {
+    const beat = 60 / AudioEngine.settings.tempo;
+    if (item.kind === 'melodic') {
+      AudioEngine.playMelodic(item.root, item.semis, { dur: beat * 0.36 });
+    } else if (item.kind === 'degree') {
+      AudioEngine.playDiChord(item.droneMidi, item.noteMidi - item.droneMidi, { dur: beat * 1.6, category: null });
+    } else {
+      const cat = type === 'category' ? item.answer : (DICHORD[item.semisUsed] || {}).cat;
+      AudioEngine.playDiChord(item.root, item.semis, { dur: beat * 0.85, category: cat });
+    }
+  }
+
+  function randomLabel(item, type) {
+    const de = L() === 'de';
+    if (item.kind === 'degree') return `${de ? 'Stufe' : 'Degree'} ${item.answer}`;
+    if (item.kind === 'melodic') return `${item.semis} ${de ? 'Halbtöne' : 'semitones'} · ${item.answer}`;
+    const s = item.semisUsed;
+    if (s != null) return `${s} · ${SEMI_NAMES[store.lang][s]}`;
+    return '';
+  }
+
+  function renderRandomSeq(ch) {
+    if (!ch.drill) return null;
+    const type = ch.drill.type;
+    const COUNT = 5;
+    const box = document.createElement('div');
+    box.className = 'card random-card';
+    box.innerHTML = `
+      <div class="drill-head">
+        <div class="drill-q">🎲 ${t('randomTitle')}</div>
+        <span class="muted" id="rndCount">0/${COUNT}</span>
+      </div>
+      <p class="muted" style="margin:0 0 12px;font-size:13.5px">${t('randomHint')}</p>
+      <div class="progress drill-bar"><i id="rndBar"></i></div>
+      <div class="transport">
+        <button class="primary" id="rndPlay">🎲 ${t('randomBtn')}</button>
+        <span class="muted" id="rndStatus"></span>
+      </div>
+      <div class="rnd-log" id="rndLog"></div>`;
+
+    const btn = box.querySelector('#rndPlay');
+    const status = box.querySelector('#rndStatus');
+    const counter = box.querySelector('#rndCount');
+    const bar = box.querySelector('#rndBar');
+    const log = box.querySelector('#rndLog');
+    let timer = null;
+    let playing = false;
+
+    function stop() {
+      playing = false;
+      if (timer) { clearTimeout(timer); timer = null; }
+      btn.textContent = '🎲 ' + t('randomBtn');
+    }
+
+    btn.onclick = () => {
+      if (playing) { stop(); status.textContent = ''; return; }
+      playing = true;
+      log.innerHTML = '';
+      counter.textContent = `0/${COUNT}`;
+      bar.style.width = '0%';
+      btn.textContent = '■ ' + t('stopSeq');
+
+      const seq = [];
+      for (let i = 0; i < COUNT; i++) seq.push(makeItem(type));
+      const beat = 60 / AudioEngine.settings.tempo;
+      let i = 0;
+
+      const step = () => {
+        if (!playing) return;
+        if (i >= seq.length) {
+          playing = false;
+          btn.textContent = '🎲 ' + t('randomBtn');
+          status.textContent = t('randomDone');
+          bar.style.width = '100%';
+          log.innerHTML = seq
+            .map((it, k) => `<span class="rnd-tag"><b>${k + 1}</b> ${randomLabel(it, type)}</span>`)
+            .join('');
+          return;
+        }
+        playDrillItem(type, seq[i]);
+        i += 1;
+        counter.textContent = `${i}/${COUNT}`;
+        bar.style.width = `${(i / COUNT) * 100}%`;
+        status.textContent = `${i} / ${COUNT}`;
+        timer = setTimeout(step, beat * 1000);
+      };
+      step();
+    };
+
+    box.__stop = stop;
     return box;
   }
 
@@ -695,7 +798,7 @@
       return '';
     }
 
-    function next() {
+    function next(autoplay) {
       if (state.stopped) return;
       if (state.i >= total) return finish();
       state.answered = false;
@@ -722,8 +825,23 @@
       });
 
       meta.textContent = `${state.i + 1} / ${total}`;
-      play(item);
-      btnRepeat.onclick = () => play(item);
+
+      // Antworten erst freischalten, wenn der Ton gelaufen ist
+      const enable = (on) => Array.from(optsBox.children).forEach((c) => { c.disabled = !on; });
+      const playNow = () => {
+        play(item);
+        enable(true);
+        btnRepeat.textContent = '↻ ' + t('repeat');
+      };
+      btnRepeat.onclick = playNow;
+
+      // Beim Öffnen eines Kapitels NICHT automatisch losspielen
+      if (autoplay === false) {
+        enable(false);
+        btnRepeat.textContent = '▶ ' + t('startSeq');
+      } else {
+        playNow();
+      }
     }
 
     function answer(item, given, btn, box) {
@@ -780,7 +898,7 @@
       fbBox.appendChild(btn);
     }
 
-    next();
+    next(false);
 
     root.__stop = () => {
       state.stopped = true;
