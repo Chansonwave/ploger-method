@@ -45,6 +45,14 @@
     }, 220);
   };
 
+  // Für den Vorlese-Modus: Kapitelwechsel von außen
+  window.PM.route = function (id) { route(id); };
+  window.PM.nextChapter = function (id) {
+    const i = CHAPTERS.findIndex((c) => c.id === id);
+    if (i < 0 || i + 1 >= CHAPTERS.length) return null;
+    return CHAPTERS[i + 1].id;
+  };
+
   /* ------------------------------------------------- helpers -------- */
   function mdInline(text) {
     return String(text)
@@ -198,6 +206,7 @@
 
   function route(id) {
     openMobileMenu(false);
+    if (window.PMReader) window.PMReader.stop();
     activeDrills.forEach((d) => { if (d && d.__stop) d.__stop(); });
     activeDrills.length = 0;
     if (typeof demoState !== 'undefined' && demoState.playing) stopDemo(null, null);
@@ -222,6 +231,10 @@
     view.scrollTop = 0;
     $('#main').scrollTop = 0;
     view.appendChild(renderChapter(ch));
+    // Vorlese-Modus: Sätze aus dem Volltext markieren (vor dem Begriff-Linking)
+    if (window.PMReader) {
+      try { window.PMReader.prepare(view, ch); } catch (e) { /* nicht kritisch */ }
+    }
     // Begriffe aus der Einführung als Popup verlinken
     if (window.linkGlossaryTerms) {
       try { window.linkGlossaryTerms(view); } catch (e) { /* nicht kritisch */ }
