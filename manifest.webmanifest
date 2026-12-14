@@ -1,0 +1,31 @@
+{
+  "name": "Ploger Method",
+  "short_name": "Ploger",
+  "description": "Gehörtraining in Echtzeit nach Marianne Ploger — Di-Chords, Familien, Farbe, Polarität.",
+  "start_url": "index.html",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#0d151a",
+  "theme_color": "#0d151a",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

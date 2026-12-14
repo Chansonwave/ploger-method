@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ploger">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>Ploger Method</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0d151a">
+<link rel="stylesheet" href="styles.css?v=17">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d151a">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><img src="logo.png" alt="Ploger Method"></div>
+      <div>
+        <div class="brand-name" id="brandName">Ploger Method</div>
+        <div class="brand-tag" id="brandTag">Hören in Echtzeit</div>
+      </div>
+    </div>
+    <div class="nav-title" id="navTitle">Kapitel</div>
+    <div id="globalProgress" class="global-progress"></div>
+    <nav id="nav"></nav>
+    <div class="nav-title" id="trainerTitle" style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">Trainer</div>
+    <nav id="navTrainer"></nav>
+    <div class="sidebar-foot">
+      <button class="ghost" id="btnSettings">⚙︎ <span id="btnSettingsLabel">Einstellungen</span></button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="settingsTitle">Einstellungen</h2>
+      <button class="ghost small" id="btnCloseSettings">✕</button>
+    </div>
+
+    <div class="field">
+      <label id="lblLang">Sprache</label>
+      <div class="seg" id="langSeg">
+        <button data-lang="de">Deutsch</button>
+        <button data-lang="en">English</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label id="lblTempo">Tempo</label>
+      <input type="range" id="tempo" min="40" max="90" step="5" value="60">
+      <div class="field-val"><span id="tempoVal">60</span> bpm</div>
+    </div>
+
+    <div class="field">
+      <label id="lblPartials">Oberton-Reichtum</label>
+      <input type="range" id="partials" min="1" max="6" step="1" value="4">
+      <div class="field-val"><span id="partialsVal">4</span></div>
+    </div>
+
+    <div class="field">
+      <label id="lblVolume">Lautstärke</label>
+      <input type="range" id="volume" min="0" max="1" step="0.05" value="0.8">
+    </div>
+
+    <div class="field row">
+      <div>
+        <label id="lblPulse">Puls-Hilfe</label>
+        <p class="hint" id="pulseHint"></p>
+      </div>
+      <input type="checkbox" id="pulse" checked>
+    </div>
+
+    <div class="field row">
+      <div>
+        <label id="lblReset">Fortschritt</label>
+      </div>
+      <button class="ghost" id="btnReset">Reset</button>
+    </div>
+  </div>
+</div>
+
+<script src="content.js?v=17"></script>
+<script src="content-extra.js?v=17"></script>
+<script src="content-intro.js?v=17"></script>
+<script src="content-quiz.js?v=17"></script>
+<script src="audio.js?v=17"></script>
+<script src="app.js?v=17"></script>
+<script src="trainer.js?v=17"></script>
+<script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }</script>
+</body>
+</html>
