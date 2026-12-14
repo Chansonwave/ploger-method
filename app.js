@@ -29,9 +29,14 @@
     if (window.hideGlossaryPopup) window.hideGlossaryPopup();
     route(CHAPTERS[0].id);
     setTimeout(() => {
+      const mainEl = document.getElementById('main');
       const el = document.getElementById('g-' + id) || document.querySelector('.glossary');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 160);
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + (mainEl ? mainEl.scrollTop : 0) - 140;
+      if (mainEl) mainEl.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      el.classList.add('gterm-flash');
+      setTimeout(() => el.classList.remove('gterm-flash'), 1800);
+    }, 220);
   };
 
   /* ------------------------------------------------- helpers -------- */

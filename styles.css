@@ -677,3 +677,10 @@ button.primary:hover { background: linear-gradient(180deg, #f1e2c0, #d9be93); }
   .gpop { font-size: 14px; padding: 13px 15px 12px; }
   .gpop-more { width: 100%; min-height: 40px; }
 }
+
+/* Zielbegriff kurz aufleuchten lassen, wenn aus dem Popup hierher gesprungen wird */
+.gterm-flash { animation: gflash 1.8s ease; }
+@keyframes gflash {
+  0%, 100% { background: transparent; }
+  15%, 55% { background: rgba(219, 196, 155, .38); }
+}
