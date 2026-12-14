@@ -94,7 +94,9 @@
     if (PREMIUM.test(n)) s += 40;
     if (ROBOTIC.test(n)) s -= 80;
     if (v.localService) s += 10;
-    if (/^(anna|petra|markus|yannick|samantha|alex|daniel|karen|moira|serena)$/i.test(n)) s += 25;
+    // Apples neuere, deutlich natürlichere Stimmen bevorzugen
+    if (/^(flo|eddy|reed|sandy|kathy|nathan|joelle|noelle|tom|zoe)\b/i.test(n)) s += 30;
+    if (/^(anna|petra|markus|yannick|samantha|alex|daniel|karen|moira|serena)$/i.test(n)) s += 12;
     return s;
   }
 
